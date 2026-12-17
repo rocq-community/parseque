@@ -246,8 +246,19 @@ Definition nelist : Parser Toks Tok M A n -> Parser Toks Tok M (NEList A) n :=
 
 End Chains.
 
+(* Rocq is typically extracted to OCaml with an eager call-by-value evaluation strategy.
+   For the alternative combinator, the second parser shouldn't be constructed if it's not actually run.
+   Note: parseque was ported from Agda, which compiles to Haskell where this doesn't matter
+   due to lazy evaluation. *)
+Definition delay_parser {Toks Tok M A n} (p : unit -> Parser Toks Tok M A n) :
+  Parser Toks Tok M A n :=
+  MkParser (fun _ mlen ts => runParser (p tt) mlen ts).
+
+Definition delay_box {A n} (p : unit -> Box A n) : Box A n :=
+  MkBox (fun _ mltn => call (p tt) mltn).
+
 (* TODO: fix the fixity levels *)
-Notation "p <|> q"   := (alt p q)  (at level 60, right associativity).
+Notation "p <|> q"   := (alt p (delay_parser (fun _ => q))) (at level 60, right associativity).
 Notation "f <$> p"   := (map f p)  (at level 59, right associativity).
 Notation "b <$ p"    := (cmap b p) (at level 59, right associativity).
 Notation "p &?>>= q" := (andmbind p q) (at level 60, right associativity).
@@ -255,7 +266,7 @@ Notation "p &>>= q"  := (andbind p q)  (at level 60, right associativity).
 Notation "p >>= q"   := (bind p q)     (at level 60, right associativity).
 Notation "p <&> q"   := (and p q)      (at level 50, left associativity).
 Notation "p <&  q"   := (land p q)     (at level 50, left associativity).
-Notation "p  &> q"   := (rand p q)     (at level 50, left associativity).
+Notation "p  &> q"   := (rand p (delay_box (fun _ => q))) (at level 50, left associativity).
 Notation "p <&?> q"  := (andm p q)     (at level 50, left associativity).
 Notation "p <&? q"   := (landm p q)    (at level 50, left associativity).
 Notation "p &?> q"   := (randm p q)    (at level 50, left associativity).
@@ -264,3 +275,17 @@ Notation "p <?& q"   := (lmand p q)    (at level 50, left associativity).
 Notation "p ?&> q"   := (rmand p q)    (at level 50, left associativity).
 Notation "p <*> q"   := (app p q)      (at level 50, left associativity).
 Notation "p <+> q"   := (sum p q)      (at level 41, right associativity).
+
+Section DelayedNotation.
+Context {Toks : nat -> Type} {Tok : Type}
+        {M : Type -> Type} `{RawMonad M} `{RawAlternative M}
+        {A B : Type} {n : nat}.
+
+Lemma alt_notation (p q : Parser Toks Tok M A n) :
+  (p <|> q) = alt p q.
+Proof. reflexivity. Qed.
+
+Lemma rand_notation (p : Parser Toks Tok M A n) (q : Box (Parser Toks Tok M B) n) :
+  (p &> q) = rand p q.
+Proof. reflexivity. Qed.
+End DelayedNotation.
