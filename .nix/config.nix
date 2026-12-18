@@ -31,6 +31,8 @@
     rocqPackages.CertiRocq.job = false;
     rocqPackages.rocq-core.override.version = "master";
     rocqPackages.coq.override.version = "master";
+    rocqPackages.micromega-plugin.job = false;
+    rocqPackages.micromega-plugin.override.version = "master";
     rocqPackages.stdlib.override.version = "master";
     # Follow the dependency branches used by Rocq's master CI.
     rocqPackages.ExtLib.override.version = "master";
